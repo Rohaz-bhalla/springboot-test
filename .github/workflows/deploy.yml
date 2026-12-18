@@ -28,7 +28,7 @@ jobs:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          script: mkdir -p ~/springboot-test/target
+          script: mkdir -p /home/ec2-user/projects/springboot-test/target
 
       - name: Copy .war file to EC2
         uses: appleboy/scp-action@v0.1.7
@@ -37,7 +37,7 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           source: "target/demo-0.0.1-SNAPSHOT.war"
-          target: "~/springboot-test/"
+          target: "/home/ec2-user/projects/springboot-test/"
 
       - name: Rebuild and restart app container on EC2
         uses: appleboy/ssh-action@v1.0.3
@@ -46,6 +46,6 @@ jobs:
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
           script: |
-            cd ~/springboot-test
+            cd /home/ec2-user/projects/springboot-test
             docker compose up -d --build app
             docker image prune -f
