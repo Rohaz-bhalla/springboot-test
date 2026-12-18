@@ -55,4 +55,3 @@ services:
 
 volumes:
   h2_data:
-restart: unless-stopped
