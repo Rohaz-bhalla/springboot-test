@@ -1,27 +1,20 @@
 services:
-  sqlserver:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    container_name: demo-sqlserver
-    environment:
-      ACCEPT_EULA: "Y"
-      MSSQL_SA_PASSWORD: "student@26"
-    ports:
-      - "1433:1433"
-    volumes:
-      - mssql_data:/var/opt/mssql
-    restart: unless-stopped
-
   app:
     build: .
     container_name: demo-tomcat-app
     ports:
       - "8080:8080"
     environment:
-      SPRING_DATASOURCE_URL: "jdbc:sqlserver://sqlserver:1433;databaseName=taskdb;encrypt=true;trustServerCertificate=true"
+      SPRING_DATASOURCE_URL: "jdbc:h2:file:/data/taskdb;AUTO_SERVER=TRUE"
+      SPRING_DATASOURCE_DRIVER_CLASS_NAME: "org.h2.Driver"
       SPRING_DATASOURCE_USERNAME: "sa"
-      SPRING_DATASOURCE_PASSWORD: "student@26"
-    depends_on:
-      - sqlserver
+      SPRING_DATASOURCE_PASSWORD: ""
+      SPRING_JPA_DATABASE_PLATFORM: "org.hibernate.dialect.H2Dialect"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: "update"
+      SPRING_H2_CONSOLE_ENABLED: "true"
+      SPRING_H2_CONSOLE_SETTINGS_WEB_ALLOW_OTHERS: "true"
+    volumes:
+      - h2_data:/data
     restart: unless-stopped
 
   nginx:
@@ -59,4 +52,4 @@ services:
     restart: unless-stopped
 
 volumes:
-  mssql_data:
+  h2_data:
