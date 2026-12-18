@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Task Manager</title>
+    <style>
+        /* 1. CSS: Page layout and card styling */
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            background-color: #f4f6f8;
+            display: flex;
+            justify-content: center;
+            padding-top: 60px;
+            margin: 0;
+        }
+
+        .container {
+            background: white;
+            width: 100%;
+            max-width: 440px;
+            padding: 24px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #1f2937;
+        }
+
+        form {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 15px;
+        }
+
+        button.add-btn {
+            background-color: #2563eb;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        button.add-btn:hover {
+            background-color: #1d4ed8;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+
+        li {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 12px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .task-text {
+            cursor: pointer;
+            color: #111827;
+            flex: 1;
+        }
+
+        /* Applied automatically when task.completed is true */
+        .done {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+
+        button.delete-btn {
+            background-color: #ef4444;
+            color: white;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        button.delete-btn:hover {
+            background-color: #dc2626;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 2. HTML: The visible structure -->
+<div class="container">
+    <h2>My Tasks</h2>
+
+    <form onsubmit="addTask(event)">
+        <input type="text" id="taskInput" placeholder="Enter a new task..." required>
+        <button type="submit" class="add-btn">Add</button>
+    </form>
+
+    <ul id="taskList"></ul>
+</div>
+
+<!-- 3. JavaScript: Connects the HTML buttons to your Spring Boot API -->
+<script>
+    const API_URL = 'api/tasks';
+
+    // READ: Fetch all tasks and draw them inside <ul>
+    async function loadTasks() {
+        const response = await fetch(API_URL);
+        const tasks = await response.json();
+
+        const list = document.getElementById('taskList');
+        list.innerHTML = '';
+
+        tasks.forEach(task => {
+            const item = document.createElement('li');
+
+            const text = document.createElement('span');
+            text.textContent = task.title;
+            text.className = task.completed ? 'task-text done' : 'task-text';
+            text.onclick = () => toggleTask(task);
+
+            const delBtn = document.createElement('button');
+            delBtn.textContent = 'Delete';
+            delBtn.className = 'delete-btn';
+            delBtn.onclick = () => deleteTask(task.id);
+
+            item.appendChild(text);
+            item.appendChild(delBtn);
+            list.appendChild(item);
+        });
+    }
+
+    // CREATE: Send a new task as JSON
+    async function addTask(event) {
+        event.preventDefault(); // Stops the browser from reloading the page
+        const input = document.getElementById('taskInput');
+
+        await fetch(API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                title: input.value,
+                completed: false
+            })
+        });
+
+        input.value = '';
+        loadTasks();
+    }
+
+    // UPDATE: Flip completed between true and false
+    async function toggleTask(task) {
+        await fetch(`${API_URL}/${task.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                title: task.title,
+                completed: !task.completed
+            })
+        });
+
+        loadTasks();
+    }
+
+    // DELETE: Remove task by ID
+    async function deleteTask(id) {
+        await fetch(`${API_URL}/${id}`, {
+            method: 'DELETE'
+        });
+
+        loadTasks();
+    }
+
+    // Load existing tasks as soon as the page opens
+    loadTasks();
+</script>
+
+</body>
+</html>
