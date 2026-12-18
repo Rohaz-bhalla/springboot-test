@@ -1,11 +1,28 @@
 services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: demo-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "student@26"
+    ports:
+      - "1433:1433"
+    volumes:
+      - mssql_data:/var/opt/mssql
+    restart: unless-stopped
+
   app:
     build: .
     container_name: demo-tomcat-app
     ports:
       - "8080:8080"
     environment:
-      SPRING_DATASOURCE_URL: "jdbc:sqlserver://host.docker.internal:1433;databaseName=taskdb;encrypt=true;trustServerCertificate=true"
+      SPRING_DATASOURCE_URL: "jdbc:sqlserver://sqlserver:1433;databaseName=taskdb;encrypt=true;trustServerCertificate=true"
+      SPRING_DATASOURCE_USERNAME: "sa"
+      SPRING_DATASOURCE_PASSWORD: "student@26"
+    depends_on:
+      - sqlserver
+    restart: unless-stopped
 
   nginx:
     image: nginx:alpine
@@ -16,6 +33,7 @@ services:
       - ./nginx.conf:/etc/nginx/nginx.conf:ro
     depends_on:
       - app
+    restart: unless-stopped
 
   prometheus:
     image: prom/prometheus:latest
@@ -26,6 +44,7 @@ services:
       - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
     depends_on:
       - app
+    restart: unless-stopped
 
   grafana:
     image: grafana/grafana:latest
@@ -37,3 +56,7 @@ services:
       GF_SECURITY_ADMIN_PASSWORD: "admin"
     depends_on:
       - prometheus
+    restart: unless-stopped
+
+volumes:
+  mssql_data:
